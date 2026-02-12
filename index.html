@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Elite Blackjack - Legends Edition</title>
+    <!-- Font moderni -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- ENGINE GRADING VARIABLES --- */
+        :root {
+            /* Palette Tavolo Default (Dark Mode) */
+            --bg-gradient: radial-gradient(circle at 50% 30%, #3a4b55 0%, #1a1f24 100%);
+            --table-felt: #2b6a4d;
+            --felt-texture: url("data:image/svg+xml,%3Csvg width='4' height='4' viewBox='0 0 4 4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 3h1v1H1V3zm2-2h1v1H3V1z' fill='%23ffffff' fill-opacity='0.03' fill-rule='evenodd'/%3E%3C/g%3E%3C/svg%3E");
+
+            /* Card Back Default */
+            --card-back-bg: #2c3e50;
+            --card-back-pattern: repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 2px, transparent 2px, transparent 4px);
+
+            /* UI Colors */
+            --primary: #ffffff;
+            --text-main: #ffffff;
+            --accent: #ffd700;        /* Oro */
+            --accent-glow: rgba(255, 215, 0, 0.3);
+            --danger: #ff4757;        /* Rosso vibrante */
+            --success: #2ed573;       /* Verde neon */
+            --info: #1e90ff;          /* Blu elettrico */
+            
+            /* Glassmorphism Ottimizzato */
+            --glass-bg: rgba(20, 20, 20, 0.75); 
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.3);
+            --blur: 10px; 
+
+            /* Dimensioni */
+            --card-w: 110px;
+            --card-h: 154px;
+            --radius-btn: 50px;
+            --radius-panel: 24px;
+            
+            /* Z-Index Layers */
+            --z-bg: -1;
+            --z-board: 10;
+            --z-ui: 50;
+            --z-modal: 100;
+        }
+
+        /* LIGHT MODE VARIABLES */
+        body.light-mode {
+            --bg-gradient: radial-gradient(circle at 50% 30%, #e0e0e0 0%, #b0b0b0 100%);
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --glass-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.1);
+            --primary: #2d3436;
+            --text-main: #000000;
+        }
+
+        /* Adjustments for light mode text inside specific components if needed */
+        body.light-mode .menu-item {
+            color: #000;
+            background: rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        body.light-mode .menu-item:active { background: rgba(0,0,0,0.1); }
+        body.light-mode .menu-item.play { color: #000; } /* Keep play button dark text */
+        
+        body.light-mode .stat-item, 
+        body.light-mode .shop-card, 
+        body.light-mode .ach-item,
+        body.light-mode .toggle-row,
+        body.light-mode .news-btn,
+        body.light-mode .rules-btn,
+        body.light-mode .shop-tab {
+            background: rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.1);
+            color: #000;
+        }
+        
+        body.light-mode .btn-secondary {
+            background: rgba(0,0,0,0.1);
+            color: #000;
+            border: 1px solid rgba(0,0,0,0.2);
+        }
+        
+        body.light-mode .logo-title {
+            background: linear-gradient(to bottom, #333 40%, #000 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 5px 15px rgba(255,255,255,0.5);
+        }
+
+        body.light-mode h2 { color: #000; }
+        body.light-mode .shop-card.active, body.light-mode .shop-tab.active { background: rgba(255, 215, 0, 0.3); border-color: #d4ac0d; }
+
+        /* RESET & BASE */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--primary);
+            height: 100vh; width: 100vw;
+            overflow: hidden;
+            display: flex; flex-direction: column;
+            user-select: none;
+            transition: background 0.5s ease;
+        }
+
+        /* Sfondo Texture */
+        .table-bg {
+            position: absolute; inset: 0;
+            background-color: var(--table-felt);
+            background-image: var(--felt-texture);
+            transition: background-color 0.5s ease;
+            z-index: var(--z-bg);
+            will-change: background-color;
+        }
+        .vignette {
+            position: absolute; inset: 0;
+            background: radial-gradient(transparent 40%, rgba(0,0,0,0.5) 100%);
+            pointer-events: none;
+            z-index: var(--z-bg);
+        }
+
+        /* --- COMPONENTI UI UNIFICATI --- */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--blur));
+            -webkit-backdrop-filter: blur(var(--blur));
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-panel);
+            box-shadow: var(--glass-shadow);
+            color: var(--text-main);
+        }
+
+        .btn {
+            border: none;
+            border-radius: var(--radius-btn);
+            padding: 14px 28px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            position: relative; overflow: hidden;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); transform: none; }
+
+        /* Varianti Pulsanti */
+        .btn-primary { 
+            background: linear-gradient(135deg, #ffd700 0%, #ffa000 100%); 
+            color: #3e2723; 
+            box-shadow: 0 5px 15px -5px rgba(255, 215, 0, 0.5);
+        }
+        
+        .btn-secondary {
+            background: rgba(0,0,0,0.4);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4757 0%, #c0392b 100%);
+            color: white;
+            box-shadow: 0 5px 15px -5px rgba(255, 71, 87, 0.5);
+            animation: pulse-red 2s infinite;
+        }
+        
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 71, 87, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+        }
+        
+        .btn-action {
+            flex-direction: column; padding: 10px 15px; min-width: 90px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            line-height: 1.2;
+        }
+        .btn-action span { font-size: 0.7em; opacity: 0.9; font-weight: 500; text-transform: none; }
+        
+        .btn-hit { background: linear-gradient(145deg, #2ecc71, #27ae60); color: white; }
+        .btn-stand { background: linear-gradient(145deg, #ff4757, #ff6b81); color: white; }
+        .btn-double { background: linear-gradient(145deg, #f1c40f, #f39c12); color: #333; }
+        
+        .btn-bet-control {
+            padding: 8px 16px; font-size: 0.8rem; min-width: auto;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        /* NUOVO STILE TASTO BET GIALLO */
+        .btn-yellow-black {
+            background: var(--accent) !important;
+            color: #000 !important;
+            font-weight: 900 !important;
+            border: none !important;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        }
+
+        /* Pulsante Hint */
+        .btn-hint {
+            background: rgba(255,255,255,0.2);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            width: 30px; height: 30px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; cursor: pointer;
+        }
+
+        .btn-deal {
+            width: 100%; max-width: 200px;
+            background: var(--success); color: #000;
+            box-shadow: 0 0 15px rgba(46, 213, 115, 0.4);
+            margin-top: 5px;
+        }
+
+        /* --- MENU PRINCIPALE --- */
+        #main-menu {
+            position: fixed; inset: 0; z-index: var(--z-modal);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.7); 
+            transition: opacity 0.3s;
+        }
+        body.light-mode #main-menu { background: rgba(255,255,255,0.7); }
+        
+        .logo-area { text-align: center; margin-bottom: 20px; transform: scale(0.9); }
+        
+        .logo-title {
+            font-size: 5rem; font-weight: 900; line-height: 1;
+            background: linear-gradient(to bottom, #fff 40%, #ccc 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            letter-spacing: -3px; margin: 0;
+        }
+        .logo-sub {
+            font-size: 1.1rem; text-transform: uppercase; letter-spacing: 5px; color: var(--accent); margin-top: 8px;
+        }
+
+        .menu-nav {
+            display: flex; flex-direction: column; gap: 10px; width: 300px;
+        }
+        .menu-item {
+            width: 100%; display: flex; align-items: center; justify-content: space-between;
+            padding: 18px 25px; border-radius: 60px;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1);
+            color: white; font-weight: 600; font-size: 1.1rem;
+            cursor: pointer; text-align: left;
+        }
+        .menu-item:active { background: rgba(255,255,255,0.15); transform: scale(0.98); }
+        
+        .menu-item.play { 
+            background: var(--accent); color: #000; border: none; justify-content: center; 
+            font-size: 1.4rem; font-weight: 800; 
+            box-shadow: 0 0 15px rgba(255,215,0,0.3); 
+        }
+
+        /* Container bottoni piccoli main menu */
+        .bottom-nav-row {
+            display: flex; gap: 10px; margin-top: 15px; width: 300px;
+        }
+
+        .news-btn, .rules-btn {
+            flex: 1; /* Stessa misura */
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--text-main);
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .news-btn:hover, .rules-btn:hover { background: rgba(255,255,255,0.2); }
+
+        /* --- GIOCO --- */
+        #game-interface {
+            flex: 1; display: flex; flex-direction: column; position: relative;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        #game-interface.visible { opacity: 1; pointer-events: all; }
+
+        .top-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 20px;
+            z-index: var(--z-ui);
+        }
+        .balance-pill {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--accent);
+            color: var(--accent); padding: 6px 16px; border-radius: 30px;
+            font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px;
+        }
+
+        .board-area {
+            flex: 1; position: relative;
+            display: flex; flex-direction: column; justify-content: center; gap: 15px;
+            padding: 15px;
+        }
+
+        /* ADVICE BANNER (Nuovo) */
+        #advice-display {
+            text-align: center;
+            font-size: 0.95rem;
+            color: var(--accent);
+            min-height: 24px;
+            margin-bottom: -10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            transform: translateY(10px);
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+            z-index: 20;
+        }
+        #advice-display.visible { opacity: 1; transform: translateY(0); }
+
+        .hand-zone {
+            display: flex; flex-direction: column; align-items: center;
+            min-height: 160px; position: relative;
+        }
+        
+        .zone-label {
+            font-size: 0.85rem; text-transform: uppercase; letter-spacing: 2px;
+            opacity: 0.7; margin-bottom: 8px; display: flex; align-items: center; gap: 10px;
+            color: #fff; /* Always white on board as bg is table felt */
+        }
+        .score-bubble {
+            background: white; color: #222; min-width: 28px; height: 28px; padding: 0 8px;
+            border-radius: 14px; display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.85rem;
+        }
+        .score-bubble.bust { background: var(--danger); color: white; }
+        .score-bubble.bj { background: var(--accent); color: black; }
+
+        .cards-row {
+            display: flex; justify-content: center; align-items: center;
+            height: var(--card-h); width: 100%;
+        }
+
+        /* --- CARTE --- */
+        .card {
+            width: var(--card-w); height: var(--card-h);
+            background: white; border-radius: 8px;
+            position: relative;
+            margin-left: -45px;
+            box-shadow: -2px 4px 8px rgba(0,0,0,0.3);
+            transition: transform 0.4s ease-out, opacity 0.3s;
+            transform-origin: center bottom;
+            font-family: 'Times New Roman', serif;
+            display: flex; flex-direction: column; justify-content: space-between; padding: 6px;
+            user-select: none;
+            will-change: transform;
+            color: #000;
+        }
+        .card:first-child { margin-left: 0; }
+        
+        .card.red { color: #d63031; }
+        .card.black { color: #2d3436; }
+        
+        .card-val { font-size: 1.2rem; font-weight: bold; line-height: 1; letter-spacing: -1px; }
+        .card-suit-big { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 3rem; }
+        .card-val.btm { transform: rotate(180deg); align-self: flex-end; }
+
+        .card-back {
+            position: absolute; inset: 0; border-radius: 8px;
+            background: var(--card-back-bg);
+            background-image: var(--card-back-pattern);
+            border: 3px solid white;
+            z-index: 2; backface-visibility: hidden;
+            background-size: cover;
+        }
+
+        @keyframes deal {
+            from { opacity: 0; transform: translate(0, -50px) scale(0.9); }
+            to { opacity: 1; transform: translate(0,0) rotate(var(--rot)) scale(1); }
+        }
+        .dealing { animation: deal 0.3s ease-out forwards; }
+        
+        @keyframes flip {
+            0% { transform: scaleX(1); }
+            50% { transform: scaleX(0); }
+            100% { transform: scaleX(1); }
+        }
+        .flipping-out { animation: flip 0.3s ease-in-out forwards; }
+
+        /* --- CONTROLLI --- */
+        .controls-area {
+            background: rgba(0,0,0,0.6);
+            padding: 10px 15px;
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+            z-index: var(--z-ui);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        body.light-mode .controls-area {
+            background: rgba(255,255,255,0.9);
+            border-top: 1px solid rgba(0,0,0,0.1);
+            color: #000;
+        }
+
+        /* Chips */
+        .chip-container { 
+            display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; max-width: 450px;
+            margin: 0 auto 15px auto; 
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        body.light-mode .chip-container { border-bottom-color: rgba(0,0,0,0.1); }
+        
+        .chip {
+            width: 55px; height: 55px; border-radius: 50%;
+            border: 4px dashed rgba(255,255,255,0.4);
+            background: var(--c-color);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; color: #fff; font-size: 0.7rem;
+            cursor: pointer; position: relative; transition: transform 0.1s;
+        }
+        .chip:active { transform: scale(0.90); }
+        
+        .chip.c10 { --c-color: #3498db; }
+        .chip.c50 { --c-color: #9b59b6; }
+        .chip.c100 { --c-color: #e67e22; }
+        .chip.c5k { --c-color: #e74c3c; } /* NUOVA FICHE 5K */
+        .chip.c500 { --c-color: #2c3e50; border-color: var(--accent); color: var(--accent); }
+        .chip.c20k { --c-color: #00cec9; border-color: #fff; }
+        .chip.c50k { --c-color: #636e72; border-color: var(--accent); color: var(--accent); }
+
+        .actions-bar { display: flex; gap: 10px; width: 100%; max-width: 450px; justify-content: center; align-items: center; }
+        .bet-actions { display: flex; gap: 10px; margin-top: 5px; width: 100%; justify-content: center; align-items: center; }
+
+        /* Custom Input */
+        .custom-bet-wrap {
+            display: flex; gap: 5px; justify-content: center; margin-top: 0; align-items: center;
+        }
+        .custom-input {
+            background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2);
+            color: white; padding: 8px; border-radius: 12px;
+            width: 100px; text-align: center; font-family: 'Outfit', sans-serif; font-weight: bold;
+        }
+        body.light-mode .custom-input {
+            background: rgba(255,255,255,0.5); border: 1px solid rgba(0,0,0,0.2); color: #000;
+        }
+        body.light-mode .btn-bet-control {
+            background: rgba(0,0,0,0.1); border-color: rgba(0,0,0,0.1); color: #000;
+        }
+        
+        /* Range Slider per Volume */
+        input[type=range] {
+            -webkit-appearance: none; width: 100px; background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%;
+            background: var(--accent); cursor: pointer; margin-top: -6px;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: rgba(255,255,255,0.3); border-radius: 2px;
+        }
+        body.light-mode input[type=range]::-webkit-slider-runnable-track { background: rgba(0,0,0,0.3); }
+
+        /* --- MODALS --- */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: var(--z-modal);
+            background: rgba(0,0,0,0.85);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none; transition: 0.2s;
+        }
+        body.light-mode .modal-overlay { background: rgba(255,255,255,0.6); }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        
+        .modal-box {
+            width: 90%; max-width: 400px;
+            padding: 30px; text-align: center;
+            transform: translateY(20px); transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 80vh; overflow-y: auto;
+        }
+        /* SPECIFICO PER SHOP PIÙ LARGO */
+        #shop-modal .modal-box {
+            max-width: 700px;
+        }
+        
+        .modal-overlay.active .modal-box { transform: translateY(0); }
+
+        .result-title { font-size: 3rem; font-weight: 900; margin: 0 0 10px 0; text-transform: uppercase; line-height: 1; }
+        .win-text { color: var(--accent); }
+        body.light-mode .win-text { color: #d4ac0d; } /* Darker gold for light mode */
+        .lose-text { color: var(--danger); }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-item { background: rgba(255,255,255,0.05); padding: 10px; border-radius: 12px; }
+        .stat-val { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+        body.light-mode .stat-val { color: #d4ac0d; }
+        .stat-label { font-size: 0.75rem; opacity: 0.7; text-transform: uppercase; }
+
+        /* Shop Tabs */
+        .shop-tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; }
+        .shop-tab {
+            padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2);
+            cursor: pointer; font-weight: bold; font-size: 0.9rem;
+            background: rgba(255,255,255,0.05); color: var(--text-main);
+        }
+        .shop-tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+        /* Shop Grid Migliorata - Ora 3 colonne */
+        .shop-grid { 
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; 
+            max-height: 400px; overflow-y: auto; padding: 5px; 
+        }
+        .shop-card { 
+            background: rgba(255,255,255,0.05); padding: 15px; 
+            border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); 
+            cursor: pointer; transition: 0.2s;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .shop-card:hover { transform: translateY(-3px); background: rgba(255,255,255,0.1); }
+        .shop-card.active { border-color: var(--accent); background: rgba(255, 215, 0, 0.1); box-shadow: 0 0 10px rgba(255,215,0,0.2); }
+        
+        .shop-preview-box {
+            width: 100%; height: 50px; border-radius: 8px; margin-bottom: 10px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .shop-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
+        .shop-price { font-size: 0.8rem; font-weight: 500; }
+
+        /* Achievements List */
+        .ach-list { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+        .ach-item {
+            background: rgba(255,255,255,0.05); padding: 15px; border-radius: 15px;
+            border: 1px solid transparent; display: flex; align-items: center; gap: 15px;
+            transition: 0.3s; opacity: 0.5; filter: grayscale(1);
+        }
+        .ach-item.unlocked { opacity: 1; filter: none; border-color: var(--accent); background: rgba(255, 215, 0, 0.05); }
+        body.light-mode .ach-item.unlocked { background: rgba(255,215,0,0.15); border-color: #d4ac0d; }
+        
+        .ach-icon { font-size: 1.5rem; }
+        .ach-info h4 { margin: 0; font-size: 1rem; color: var(--accent); }
+        body.light-mode .ach-info h4 { color: #d4ac0d; }
+        .ach-info p { margin: 3px 0 0; font-size: 0.8rem; opacity: 0.8; }
+
+        /* News List */
+        .news-list { text-align: left; display: flex; flex-direction: column; gap: 15px; }
+        .news-item { padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        body.light-mode .news-item { border-bottom-color: rgba(0,0,0,0.1); }
+        .news-item:last-child { border-bottom: none; }
+        .news-date { font-size: 0.7rem; color: var(--accent); font-weight: bold; margin-bottom: 2px; }
+        body.light-mode .news-date { color: #d4ac0d; }
+        .news-header { font-size: 1.1rem; font-weight: bold; margin-bottom: 5px; }
+        .news-body { font-size: 0.85rem; opacity: 0.8; line-height: 1.4; }
+
+        /* Rules Text Style */
+        .rules-content {
+            text-align: left; font-size: 0.9rem; line-height: 1.5; opacity: 0.9;
+            max-height: 400px; overflow-y: auto; padding-right: 5px;
+        }
+        .rules-content h3 { color: var(--accent); margin-top: 15px; margin-bottom: 5px; }
+        body.light-mode .rules-content h3 { color: #d4ac0d; }
+        .rules-content ul { padding-left: 20px; margin: 5px 0; }
+
+        /* FX */
+        .confetti { position: fixed; width: 6px; height: 6px; top: -10px; z-index: 999; border-radius: 50%; pointer-events: none; }
+        
+        /* Settings Toggle */
+        .toggle-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.05); padding: 15px; border-radius: 12px; margin-bottom: 10px;
+        }
+        .toggle-btn {
+            background: transparent; border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 6px 12px; border-radius: 20px;
+            font-size: 0.8rem; cursor: pointer; min-width: 80px;
+            transition: 0.2s;
+        }
+        body.light-mode .toggle-btn { color: #000; border-color: rgba(0,0,0,0.3); }
+        .toggle-btn.on { background: var(--success); border-color: var(--success); color: #000; font-weight: bold; }
+        
+        .theme-switch {
+            background: transparent; border: none; font-size: 1.5rem; cursor: pointer; padding: 0 10px;
+            transition: transform 0.3s;
+        }
+        .theme-switch:active { transform: scale(0.9); }
+
+        /* Mobile tweaks */
+        @media (max-width: 600px) {
+            :root { --card-w: 70px; --card-h: 98px; }
+            .logo-title { font-size: 3.5rem; }
+            .chip { width: 48px; height: 48px; font-size: 0.65rem; }
+            .btn { padding: 12px 20px; font-size: 0.85rem; }
+            .board-area { padding: 10px; gap: 10px; }
+            .hand-zone { min-height: 120px; }
+            .chip-container { gap: 5px; }
+            /* Shop torna a 2 colonne su mobile se troppo stretto */
+            .shop-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MUSICA DI SOTTOFONDO -->
+    <audio id="bg-music" loop>
+        <source src="https://cdn.pixabay.com/audio/2022/05/27/audio_1808fbf07a.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- SFONDO DINAMICO -->
+    <div class="table-bg" id="table-bg"></div>
+    <div class="vignette"></div>
+
+    <!-- MENU PRINCIPALE -->
+    <div id="main-menu">
+        <div class="logo-area">
+            <h1 class="logo-title">BLACKJACK<br>LEGENDS</h1>
+            <div class="logo-sub">BETA</div>
+        </div>
+        
+        <div class="menu-nav">
+            <div class="menu-item play" onclick="App.startGame()">
+                <span data-t="play">GIOCA</span> <span>♠</span>
+            </div>
+            <div class="menu-item" onclick="App.openShop()">
+                <span data-t="shop">Negozio</span> <span>🛒</span>
+            </div>
+            <div class="menu-item" onclick="App.openAchievements()">
+                <span data-t="achievements">Obiettivi</span> <span>🏆</span>
+            </div>
+            <div class="menu-item" onclick="App.openStats()">
+                <span data-t="stats">Statistiche</span> <span>📊</span>
+            </div>
+            <div class="menu-item" onclick="App.openSettings()">
+                <span data-t="settings">Impostazioni</span> <span>⚙️</span>
+            </div>
+        </div>
+        
+        <!-- Tasto Notizie e Regole Affiancati -->
+        <div class="bottom-nav-row">
+            <button class="news-btn" onclick="App.openNews()">
+                <span>📰</span> <span data-t="news_btn">NOVITÀ</span>
+            </button>
+            <button class="rules-btn" onclick="App.openRules()">
+                <span>📜</span> <span data-t="rules_btn">REGOLE</span>
+            </button>
+        </div>
+        
+        <div style="margin-top: 15px; opacity: 0.5; font-size: 1 rem;" data-t="made_by">Made by Minno</div>
+    </div>
+
+    <!-- INTERFACCIA GIOCO -->
+    <div id="game-interface">
+        <div class="top-bar">
+            <!-- Container Pulsanti Menu + Settings -->
+            <div style="display: flex; gap: 8px;">
+                <button class="btn btn-secondary" style="padding: 8px 16px;" onclick="App.backToMenu()" data-t="menu">MENU</button>
+                <button class="btn btn-secondary" style="padding: 8px 12px;" onclick="App.openSettings()">⚙️</button>
+            </div>
+            <div class="balance-pill">
+                <span>€</span> <span id="ui-balance">0</span>
+            </div>
+        </div>
+
+        <div class="board-area">
+            <!-- Advice Display (NUOVO POSIZIONAMENTO) -->
+            <div id="advice-display"></div>
+
+            <!-- Dealer -->
+            <div class="hand-zone" id="dealer-zone">
+                <div class="zone-label"><span data-t="dealer">Banco</span> <div class="score-bubble" id="dealer-score">0</div></div>
+                <div class="cards-row" id="dealer-cards"></div>
+            </div>
+
+            <!-- Player -->
+            <div class="hand-zone" id="player-zone">
+                <div class="zone-label"><span data-t="player">Tu</span> <div class="score-bubble" id="player-score">0</div></div>
+                <div class="cards-row" id="player-cards"></div>
+            </div>
+            
+            <!-- Messaggi Fluttuanti -->
+            <div id="float-message" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; font-weight: 900; font-size: 3rem; opacity: 0; transition: 0.3s; text-shadow: 0 5px 10px rgba(0,0,0,0.5); z-index: 60; text-align:center; width: 100%;"></div>
+        </div>
+
+        <div class="controls-area">
+            <!-- Fase Puntata -->
+            <div id="betting-ui" style="text-align: center; width: 100%;">
+                <div style="margin-bottom: 10px; text-transform: uppercase; font-size: 0.8rem; letter-spacing: 2px; opacity: 0.8;" data-t="bet_phase">Scegli la puntata</div>
+                
+                <!-- Chips -->
+                <div class="chip-container">
+                    <div class="chip c10" onclick="Game.addChip(100)">100</div>
+                    <div class="chip c50" onclick="Game.addChip(500)">500</div>
+                    <div class="chip c100" onclick="Game.addChip(2500)">2.5k</div>
+                    <div class="chip c5k" onclick="Game.addChip(5000)">5k</div>
+                    <div class="chip c500" onclick="Game.addChip(10000)">10k</div>
+                    <div class="chip c20k" onclick="Game.addChip(20000)">20k</div>
+                    <div class="chip c50k" onclick="Game.addChip(50000)">50k</div>
+                </div>
+
+                <!-- Custom Bet e Azioni -->
+                <div class="custom-bet-wrap">
+                    <input type="number" id="custom-bet-input" class="custom-input" placeholder="50+" min="50">
+                    <button class="btn btn-bet-control btn-yellow-black" onclick="Game.placeCustomBet()" data-t="bet_btn">BET</button>
+                    
+                    <div style="width: 1px; height: 30px; background: rgba(255,255,255,0.2); margin: 0 5px;"></div>
+
+                    <button class="btn btn-bet-control" onclick="Game.resetBet()" data-t="reset">RESET</button>
+                    <button class="btn btn-bet-control" onclick="Game.autoBet()" data-t="auto_bet" style="color:var(--accent);">BET AUTO</button>
+                    <button class="btn btn-bet-control" onclick="Game.allIn()" data-t="all_in">ALL IN</button>
+                </div>
+
+                <div style="margin-top: 10px; display: flex; justify-content: center; gap: 10px;">
+                    <button class="btn btn-deal" onclick="Game.confirmBet()" id="btn-deal">
+                        <span data-t="deal_btn">DAI CARTE</span>
+                    </button>
+                </div>
+
+                <div id="bankruptcy-ui" style="display: none; margin-top: 15px;">
+                    <button class="btn btn-danger" onclick="App.triggerBankruptcy()" data-t="bankruptcy_btn">BANCAROTTA</button>
+                </div>
+            </div>
+
+            <!-- Fase Azione -->
+            <div id="actions-ui" class="actions-bar" style="display: none;">
+                <button class="btn btn-action btn-hit" onclick="Game.hit()">
+                    <span style="font-size:1.1rem; font-weight:800;" data-t="hit">CARTA</span>
+                </button>
+                <button class="btn btn-action btn-stand" onclick="Game.stand()">
+                    <span style="font-size:1.1rem; font-weight:800;" data-t="stand">STAI</span>
+                </button>
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 5px;">
+                    <button class="btn btn-action btn-double" id="btn-double" onclick="Game.double()">
+                        <span style="font-size:1rem; font-weight:800;" data-t="double">RADDOPPIA</span> <span>x2</span>
+                    </button>
+                </div>
+                <!-- Tasto Suggerimento -->
+                <button class="btn-hint" onclick="Game.showHint()">💡</button>
+            </div>
+            
+            <div style="font-size: 0.75rem; opacity: 0.5; margin-top: 5px;"><span data-t="cur_bet">Puntata:</span> <span id="ui-bet">0</span>€</div>
+        </div>
+    </div>
+
+    <!-- MODALE RISULTATO -->
+    <div class="modal-overlay" id="result-modal">
+        <div class="glass-panel modal-box">
+            <h2 class="result-title" id="res-title">VITTORIA</h2>
+            <p style="font-size: 1.1rem; margin-bottom: 25px; opacity: 0.9;" id="res-desc">Il banco ha sballato</p>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-val" id="res-win">0€</div>
+                    <div class="stat-label" data-t="stat_wins">Vinti</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="res-bal">0€</div>
+                    <div class="stat-label" data-t="stat_balance">Saldo</div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn btn-primary" onclick="Game.reset()" data-t="play_again">GIOCA ANCORA</button>
+                <button class="btn btn-secondary" onclick="App.backToMenu()" data-t="menu">MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE OBIETTIVI -->
+    <div class="modal-overlay" id="ach-modal">
+        <div class="glass-panel modal-box">
+            <h2 style="margin-top: 0; color: #ffd700;" data-t="ach_title">OBIETTIVI</h2>
+            <div class="ach-list" id="ach-container"></div>
+            <div style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="document.getElementById('ach-modal').classList.remove('active')" data-t="close">CHIUDI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE NEGOZIO (ALLARGATO) -->
+    <div class="modal-overlay" id="shop-modal">
+        <div class="glass-panel modal-box">
+            <h2 style="margin-top: 0;" data-t="shop_title">PERSONALIZZA</h2>
+            
+            <div class="shop-tabs">
+                <div class="shop-tab active" onclick="App.switchShopTab('tables')" id="tab-tables" data-t="tab_tables">TAVOLI</div>
+                <div class="shop-tab" onclick="App.switchShopTab('cards')" id="tab-cards" data-t="tab_cards">CARTE</div>
+            </div>
+
+            <div class="shop-grid" id="shop-items-container"></div>
+            <div style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="document.getElementById('shop-modal').classList.remove('active')" data-t="close">CHIUDI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE NOTIZIE -->
+    <div class="modal-overlay" id="news-modal">
+        <div class="glass-panel modal-box">
+            <h2 style="margin-top: 0;" data-t="news_btn">NOVITÀ</h2>
+            <div class="news-list">
+                 <div class="news-item">
+                    <div class="news-date">v4.8.0 - New Chips</div>
+                    <div class="news-header">Fiches da 5k & Traduzioni</div>
+                    <div class="news-body">
+                        - <b>NUOVO:</b> Aggiunta fiche da 5k.<br>
+                        - <b>LINGUE:</b> Traduzioni migliorate in tutta l'app.<br>
+                    </div>
+                </div>
+                 <div class="news-item">
+                    <div class="news-date">v4.7.0 - Shop & Hints</div>
+                    <div class="news-header">Personalizzazione & Suggerimenti</div>
+                    <div class="news-body">
+                        - <b>NUOVO:</b> Suggerimenti più visibili sopra il banco.<br>
+                        - <b>SHOP:</b> Aggiunti Dorsi Carte personalizzabili.<br>
+                        - <b>OBIETTIVI:</b> 3 Nuovi obiettivi da sbloccare!
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="document.getElementById('news-modal').classList.remove('active')" data-t="close">CHIUDI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE REGOLE -->
+    <div class="modal-overlay" id="rules-modal">
+        <div class="glass-panel modal-box">
+            <h2 style="margin-top: 0;" data-t="rules_title">REGOLE DEL GIOCO</h2>
+            <div class="rules-content" id="rules-content">
+                <!-- Contenuto iniettato via JS -->
+            </div>
+            <div style="margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="document.getElementById('rules-modal').classList.remove('active')" data-t="close">CHIUDI</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE STATISTICHE -->
+    <div class="modal-overlay" id="stats-modal">
+        <div class="glass-panel modal-box">
+            <h2 style="margin-top: 0; color: var(--info);" data-t="stats_title">STATISTICHE</h2>
+            <div class="stats-grid" id="stats-container"></div>
+            <button class="btn btn-secondary" onclick="document.getElementById('stats-modal').classList.remove('active')" data-t="close">CHIUDI</button>
+        </div>
+    </div>
+
+    <!-- MODALE IMPOSTAZIONI -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="glass-panel modal-box">
+            <h2 style="margin-top: 0;" data-t="settings">Settings</h2>
+            
+            <div style="margin: 20px 0;">
+                <div class="toggle-row">
+                    <div data-t="lang_label">Lingua / Language</div>
+                    <button class="toggle-btn" id="btn-lang" onclick="App.toggleLanguage()">IT</button>
+                </div>
+                <div class="toggle-row">
+                    <div data-t="theme_label">Tema / Theme</div>
+                    <!-- SWITCH SOLE/LUNA -->
+                    <button class="theme-switch" id="btn-theme" onclick="App.toggleTheme()">☀️</button>
+                </div>
+                <!-- VOLUME MUSICA -->
+                <div class="toggle-row">
+                    <div data-t="music_vol">Musica</div>
+                    <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.1" onchange="App.setVolume(this.value)">
+                </div>
+                <div class="toggle-row">
+                    <div data-t="sound_label">Effetti Sonori</div>
+                    <button class="toggle-btn" id="btn-sound" onclick="App.toggleSound()">ON</button>
+                </div>
+                <div class="toggle-row">
+                    <div data-t="fast_label">Modalità Veloce</div>
+                    <button class="toggle-btn" id="btn-fast" onclick="App.toggleFastMode()">OFF</button>
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="document.getElementById('settings-modal').classList.remove('active')" data-t="close">CHIUDI</button>
+        </div>
+    </div>
+
+    <!-- MODALE BANCAROTTA -->
+    <div class="modal-overlay" id="bankruptcy-modal">
+        <div class="glass-panel modal-box" style="border-color: var(--danger);">
+            <h2 style="margin-top: 0; color: var(--danger);" data-t="bankrupt_title">BANCAROTTA?</h2>
+            <p style="font-size: 1rem; opacity: 0.9;" id="bankrupt-msg">
+                Ricomincerai con <b style="color:var(--text-main);">5.000€</b>.<br><br>
+                <b style="color:var(--danger)">ATTENZIONE:</b><br>
+                Perderai tutti gli oggetti acquistati, le statistiche e gli obiettivi sbloccati.
+            </p>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
+                <button class="btn btn-danger" onclick="App.confirmBankruptcy()" data-t="bankrupt_confirm">RESET TOTALE</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('bankruptcy-modal').classList.remove('active')" data-t="close">ANNULLA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const Translations = {
+            it: {
+                play: "GIOCA",
+                shop: "Negozio",
+                achievements: "Obiettivi",
+                stats: "Statistiche",
+                settings: "Impostazioni",
+                menu: "MENU",
+                dealer: "Banco",
+                player: "Tu",
+                bet_phase: "Fai la tua puntata",
+                cur_bet: "Puntata:",
+                deal_btn: "DAI CARTE",
+                reset: "RESET",
+                auto_bet: "BET AUTO",
+                all_in: "ALL IN",
+                bet_btn: "PUNTA",
+                hit: "CARTA",
+                stand: "STAI",
+                double: "RADDOPPIA",
+                win: "VITTORIA",
+                lose: "SCONFITTA",
+                bust: "SBALLATO!",
+                draw: "PAREGGIO",
+                dealer_bust: "Il banco ha sballato",
+                play_again: "GIOCA ANCORA",
+                close: "CHIUDI",
+                shop_title: "PERSONALIZZA",
+                shop_subtitle: "COLORE TAVOLO",
+                ach_title: "OBIETTIVI",
+                stats_title: "LE TUE STATISTICHE",
+                stat_played: "Mani Giocate",
+                stat_wins: "Vittorie",
+                stat_bj: "Blackjacks",
+                stat_balance: "Saldo",
+                funds_error: "Fondi insufficienti",
+                bet_error: "Punta almeno 50€",
+                purchase_ok: "Acquisto effettuato!",
+                bonus_msg: "Bonus Ricarica: +10k€!",
+                equip: "EQUIPAGGIATO",
+                use: "USA",
+                lang_label: "Lingua",
+                theme_label: "Tema UI",
+                sound_label: "Audio",
+                fast_label: "Gioco Veloce",
+                music_vol: "Vol. Musica",
+                on: "ON",
+                off: "OFF",
+                ach_unlocked: "OBIETTIVO SBLOCCATO!",
+                bankruptcy_btn: "DICHIARA BANCAROTTA",
+                bankrupt_title: "BANCAROTTA?",
+                bankrupt_confirm: "RESET TOTALE",
+                bankrupt_msg: `Ricomincerai con <b style="color:var(--text-main);">5.000€</b>.<br><br><b style="color:var(--danger)">ATTENZIONE:</b><br>Perderai tutti gli oggetti acquistati, le statistiche e gli obiettivi sbloccati.`,
+                news_btn: "NOVITÀ",
+                rules_btn: "REGOLE",
+                rules_title: "REGOLE DEL GIOCO",
+                tab_tables: "TAVOLI",
+                tab_cards: "CARTE",
+                advice_hit: "CONSIGLIO: CARTA",
+                advice_stand: "CONSIGLIO: STAI",
+                made_by: "Creato da Minno",
+                rules_text: `
+                    <h3>Obiettivo</h3>
+                    Batti il Banco ottenendo un punteggio più alto senza superare 21.
+                    <h3>Valore Carte</h3>
+                    <ul>
+                        <li><b>Carte 2-10:</b> Valore nominale.</li>
+                        <li><b>Figure (J, Q, K):</b> Valgono 10.</li>
+                        <li><b>Asso (A):</b> Vale 1 o 11.</li>
+                    </ul>
+                    <h3>Vincite Speciali</h3>
+                    <ul>
+                        <li><b>Blackjack (21 con 2 carte):</b> Vinci il TRIPLO della puntata!</li>
+                        <li><b>21 Istantaneo:</b> Se raggiungi 21, vinci subito!</li>
+                    </ul>
+                `
+            },
+            en: {
+                play: "PLAY",
+                shop: "Shop",
+                achievements: "Achievements",
+                stats: "Stats",
+                settings: "Settings",
+                menu: "MENU",
+                dealer: "Dealer",
+                player: "You",
+                bet_phase: "Place your bet",
+                cur_bet: "Current Bet:",
+                deal_btn: "DEAL",
+                reset: "RESET",
+                auto_bet: "AUTO BET",
+                all_in: "ALL IN",
+                bet_btn: "BET",
+                hit: "HIT",
+                stand: "STAND",
+                double: "DOUBLE",
+                win: "VICTORY",
+                lose: "DEFEAT",
+                bust: "BUSTED!",
+                draw: "PUSH",
+                dealer_bust: "Dealer busted",
+                play_again: "PLAY AGAIN",
+                close: "CLOSE",
+                shop_title: "CUSTOMIZE",
+                shop_subtitle: "TABLE COLOR",
+                ach_title: "ACHIEVEMENTS",
+                stats_title: "YOUR STATISTICS",
+                stat_played: "Hands Played",
+                stat_wins: "Wins",
+                stat_bj: "Blackjacks",
+                stat_balance: "Balance",
+                funds_error: "Insufficient funds",
+                bet_error: "Bet at least 50€",
+                purchase_ok: "Purchase successful!",
+                bonus_msg: "Reload Bonus: +10k€!",
+                equip: "EQUIPPED",
+                use: "USE",
+                lang_label: "Language",
+                theme_label: "UI Theme",
+                sound_label: "Sound",
+                fast_label: "Fast Mode",
+                music_vol: "Music Vol",
+                on: "ON",
+                off: "OFF",
+                ach_unlocked: "ACHIEVEMENT UNLOCKED!",
+                bankruptcy_btn: "DECLARE BANKRUPTCY",
+                bankrupt_title: "BANKRUPT?",
+                bankrupt_confirm: "FULL RESET",
+                bankrupt_msg: `You will restart with <b style="color:var(--text-main);">5,000€</b>.<br><br><b style="color:var(--danger)">WARNING:</b><br>You will lose all purchased items, stats, and unlocked achievements.`,
+                news_btn: "NEWS",
+                rules_btn: "RULES",
+                rules_title: "GAME RULES",
+                tab_tables: "TABLES",
+                tab_cards: "CARDS",
+                advice_hit: "ADVICE: HIT",
+                advice_stand: "ADVICE: STAND",
+                made_by: "Made by Minno",
+                rules_text: `
+                    <h3>Goal</h3>
+                    Beat the dealer by getting a count as close to 21 as possible, without going over 21.
+                    <h3>Special Payouts</h3>
+                    <ul>
+                        <li><b>Blackjack (Natural 21):</b> Pays TRIPLE the bet!</li>
+                        <li><b>Instant 21:</b> Reach 21 and win immediately!</li>
+                    </ul>
+                `
+            }
+        };
+
+        const AudioEngine = {
+            ctx: null,
+            init() {
+                if (this.ctx) return;
+                const AC = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AC();
+            },
+            playMusic() {
+                const bg = document.getElementById('bg-music');
+                bg.volume = State.settings.volume || 0.1;
+                bg.play().catch(e => console.log("Audio autoplay block", e));
+            },
+            playTone(freq, type, dur, vol = 0.1) {
+                if (!this.ctx) this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const t = this.ctx.currentTime;
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(vol, t);
+                gain.gain.exponentialRampToValueAtTime(0.01, t + dur);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(t + dur);
+            },
+            play(effect) {
+                if (!State.settings.sound) return; 
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                
+                switch(effect) {
+                    case 'click': this.playTone(1200, 'sine', 0.05, 0.05); break;
+                    case 'chip': this.playTone(1600, 'sine', 0.03, 0.05); break;
+                    case 'card': this.playTone(300, 'triangle', 0.05, 0.03); break;
+                    case 'win': 
+                        setTimeout(() => this.playTone(523, 'sine', 0.1, 0.1), 0);
+                        setTimeout(() => this.playTone(659, 'sine', 0.1, 0.1), 100);
+                        break;
+                    case 'lose': this.playTone(150, 'sawtooth', 0.3, 0.05); break;
+                    case 'bj': this.playTone(1046, 'square', 0.2, 0.1); break;
+                    case 'ach': 
+                        setTimeout(() => this.playTone(400, 'square', 0.1, 0.1), 0);
+                        setTimeout(() => this.playTone(600, 'square', 0.1, 0.1), 100);
+                        setTimeout(() => this.playTone(800, 'square', 0.3, 0.1), 200);
+                        break;
+                }
+            }
+        };
+
+        const State = {
+            balance: 25000, 
+            currentBet: 0, 
+            bet: 0, 
+            lastBet: 0, 
+            deck: [],
+            dealerHand: [],
+            playerHand: [],
+            gameActive: false,
+            // settings now include cardBack
+            settings: { table: 'green', cardBack: 'classic', lang: 'it', sound: true, fast: false, theme: 'dark', volume: 0.1 },
+            stats: { wins: 0, played: 0, bj: 0, streak: 0 },
+            achievements: [], 
+            inventory: ['green', 'classic'], // Added default card back
+            activeShopTab: 'tables'
+        };
+
+        const Assets = {
+            tables: [
+                { id: 'green', name: 'Classic Green', color: '#2b6a4d', cost: 0 },
+                { id: 'blue', name: 'Royal Blue', color: '#1e3799', cost: 5000 },
+                { id: 'red', name: 'Casino Red', color: '#b33939', cost: 10000 },
+                { id: 'black', name: 'VIP Black', color: '#2f3542', cost: 25000 },
+                { id: 'purple', name: 'Imperial Purple', color: '#8e44ad', cost: 15000 },
+                { id: 'teal', name: 'Ocean Teal', color: '#16a085', cost: 12000 },
+                { id: 'orange', name: 'Sunset Orange', color: '#e67e22', cost: 7500 },
+                { id: 'pink', name: 'Cyber Pink', color: '#be2edd', cost: 30000 },
+                { id: 'silver', name: 'Prestige Silver', color: '#7f8c8d', cost: 40000 },
+                { id: 'onyx', name: 'Deep Onyx', color: '#000000', cost: 50000 },
+                { id: 'emerald', name: 'Dark Emerald', color: '#004d40', cost: 60000 },
+                { id: 'night', name: 'Starry Night', color: '#2c3e50', cost: 75000 }
+            ],
+            cardBacks: [
+                { id: 'classic', name: 'Classic Blue', css: '#2c3e50', pattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 2px, transparent 2px, transparent 4px)', cost: 0 },
+                { id: 'ruby', name: 'Ruby Red', css: '#c0392b', pattern: 'repeating-radial-gradient(circle, transparent 2px, #fff 4px, transparent 6px)', cost: 5000 },
+                { id: 'gold', name: 'Gold Luxury', css: '#f1c40f', pattern: 'linear-gradient(135deg, #f1c40f, #f39c12)', cost: 15000 },
+                { id: 'matrix', name: 'The Matrix', css: '#000', pattern: 'repeating-linear-gradient(0deg, transparent, transparent 2px, #0f0 2px, #0f0 4px)', cost: 25000 },
+                { id: 'cyber', name: 'Cyber Neon', css: '#8e44ad', pattern: 'linear-gradient(45deg, #00d2ff, #3a7bd5)', cost: 30000 },
+                { id: 'carbon', name: 'Carbon Fiber', css: '#222', pattern: 'repeating-linear-gradient(45deg, #111 0px, #111 10px, #222 10px, #222 20px)', cost: 40000 }
+            ],
+            achievements: [
+                { id: 'first_win', icon: '🐣', title: {it:'Principiante', en:'Beginner'}, desc: {it:'Vinci la tua prima mano', en:'Win your first hand'}, check: (s) => s.stats.wins >= 1 },
+                { id: 'streak_3', icon: '🔥', title: {it:'In Arrestabile', en:'Unstoppable'}, desc: {it:'Vinci 3 mani di fila', en:'Win 3 hands in a row'}, check: (s) => s.stats.streak >= 3 },
+                { id: 'bj_king', icon: '👑', title: {it:'Re del BJ', en:'BJ King'}, desc: {it:'Ottieni 5 Blackjack totali', en:'Get 5 total Blackjacks'}, check: (s) => s.stats.bj >= 5 },
+                { id: 'high_roller', icon: '💎', title: {it:'Magnate', en:'Tycoon'}, desc: {it:'Punta 50.000€ in una mano', en:'Bet 50,000€ in one hand'}, check: (s) => s.bet >= 50000 },
+                { id: 'millionaire', icon: '🚀', title: {it:'Milionario', en:'Millionaire'}, desc: {it:'Raggiungi 1.000.000€', en:'Reach 1,000,000€'}, check: (s) => s.balance >= 1000000 },
+                { id: 'sniper', icon: '🎯', title: {it:'Cecchino', en:'Sniper'}, desc: {it:'Vinci con esattamente 21 (no BJ)', en:'Win with exactly 21 (no BJ)'}, check: (s, ctx) => ctx && ctx.pScore === 21 && !ctx.isBj && ctx.win },
+                // NUOVI OBIETTIVI
+                { id: 'veteran', icon: '🎖️', title: {it:'Veterano', en:'Veteran'}, desc: {it:'Gioca 100 mani', en:'Play 100 hands'}, check: (s) => s.stats.played >= 100 },
+                { id: 'brave', icon: '🦁', title: {it:'Coraggioso', en:'Brave'}, desc: {it:'Vinci dopo aver raddoppiato', en:'Win after double down'}, check: (s, ctx) => ctx && ctx.win && ctx.doubled },
+                { id: 'low_baller', icon: '🤏', title: {it:'Low Baller', en:'Low Baller'}, desc: {it:'Vinci con meno di 15 punti', en:'Win with less than 15 pts'}, check: (s, ctx) => ctx && ctx.win && ctx.pScore < 15 }
+            ]
+        };
+
+        const App = {
+            init() {
+                this.loadData();
+                this.updateTexts();
+                this.updateUI();
+                this.updateSettingsUI();
+                this.renderShop();
+                this.checkBankruptcyState();
+                
+                // Initialize Music Volume
+                const bg = document.getElementById('bg-music');
+                if(bg) bg.volume = State.settings.volume || 0.1;
+                
+                // Save data when closing/refreshing
+                window.addEventListener('beforeunload', () => this.saveData());
+                document.body.addEventListener('click', () => {
+                    AudioEngine.init();
+                }, { once: true });
+            },
+
+            t(key) {
+                const lang = State.settings.lang || 'it';
+                return Translations[lang][key] || key;
+            },
+
+            updateTexts() {
+                const elements = document.querySelectorAll('[data-t]');
+                elements.forEach(el => {
+                    const key = el.getAttribute('data-t');
+                    el.textContent = this.t(key);
+                });
+                const rulesDiv = document.getElementById('rules-content');
+                if(rulesDiv) rulesDiv.innerHTML = this.t('rules_text');
+                
+                // Update specific HTML content manually
+                const bankruptMsg = document.getElementById('bankrupt-msg');
+                if(bankruptMsg) bankruptMsg.innerHTML = this.t('bankrupt_msg');
+            },
+
+            updateSettingsUI() {
+                const s = State.settings;
+                const langBtn = document.getElementById('btn-lang');
+                langBtn.textContent = s.lang.toUpperCase();
+                langBtn.className = 'toggle-btn ' + (s.lang === 'it' ? 'on' : '');
+
+                const soundBtn = document.getElementById('btn-sound');
+                soundBtn.textContent = s.sound ? this.t('on') : this.t('off');
+                soundBtn.className = 'toggle-btn ' + (s.sound ? 'on' : '');
+
+                const fastBtn = document.getElementById('btn-fast');
+                fastBtn.textContent = s.fast ? this.t('on') : this.t('off');
+                fastBtn.className = 'toggle-btn ' + (s.fast ? 'on' : '');
+                
+                const themeBtn = document.getElementById('btn-theme');
+                themeBtn.textContent = s.theme === 'light' ? '☀️' : '🌙';
+                
+                const volSlider = document.getElementById('vol-slider');
+                if(volSlider) volSlider.value = s.volume || 0.1;
+            },
+            
+            setVolume(val) {
+                State.settings.volume = parseFloat(val);
+                const bg = document.getElementById('bg-music');
+                if(bg) bg.volume = State.settings.volume;
+                this.saveData();
+            },
+
+            loadData() {
+                const saved = localStorage.getItem('ebj_legends_v2'); // Versione v2 per pulire i vecchi save
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    State.balance = data.balance;
+                    if (data.currentBet > 0 && !data.gameActive) {
+                        State.balance += data.currentBet;
+                        State.currentBet = 0;
+                    }
+                    State.lastBet = data.lastBet || 0;
+                    State.inventory = data.inventory || ['green', 'classic'];
+                    State.settings = { ...State.settings, ...data.settings };
+                    State.stats = { ...State.stats, ...data.stats };
+                    State.achievements = data.achievements || [];
+                    
+                    this.applyTheme(State.settings.table);
+                    this.applyCardBack(State.settings.cardBack || 'classic');
+                    this.applyAppTheme(State.settings.theme || 'dark');
+                } else {
+                    if (State.balance < 50) State.balance = 10000;
+                    this.saveData(); // Save init
+                }
+            },
+
+            saveData() {
+                localStorage.setItem('ebj_legends_v2', JSON.stringify({
+                    balance: State.balance,
+                    currentBet: State.currentBet, 
+                    lastBet: State.lastBet,
+                    gameActive: State.gameActive,
+                    inventory: State.inventory,
+                    settings: State.settings,
+                    stats: State.stats,
+                    achievements: State.achievements
+                }));
+            },
+
+            checkBankruptcyState() {
+                const bUi = document.getElementById('bankruptcy-ui');
+                if (State.balance <= 0 && State.currentBet === 0) {
+                    bUi.style.display = 'block';
+                } else {
+                    bUi.style.display = 'none';
+                }
+            },
+
+            triggerBankruptcy() {
+                document.getElementById('bankruptcy-modal').classList.add('active');
+            },
+
+            confirmBankruptcy() {
+                AudioEngine.play('lose');
+                State.balance = 5000;
+                State.inventory = ['green', 'classic'];
+                State.achievements = [];
+                State.lastBet = 0;
+                State.stats = { wins: 0, played: 0, bj: 0, streak: 0 };
+                State.settings.table = 'green';
+                State.settings.cardBack = 'classic';
+                
+                this.applyTheme('green');
+                this.applyCardBack('classic');
+                this.saveData();
+                this.updateUI();
+                this.renderShop();
+                this.checkBankruptcyState();
+                
+                document.getElementById('bankruptcy-modal').classList.remove('active');
+                this.showToast("RESET COMPLETATO", "error");
+            },
+
+            updateUI() {
+                document.getElementById('ui-balance').textContent = State.balance.toLocaleString();
+                document.getElementById('res-bal').textContent = State.balance.toLocaleString() + '€';
+                document.getElementById('ui-bet').textContent = State.currentBet.toLocaleString();
+                this.checkBankruptcyState();
+            },
+
+            startGame() {
+                AudioEngine.play('click');
+                AudioEngine.playMusic(); 
+                document.getElementById('main-menu').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('main-menu').style.display = 'none';
+                    document.getElementById('game-interface').classList.add('visible');
+                    Game.reset();
+                }, 300);
+            },
+
+            backToMenu() {
+                AudioEngine.play('click');
+                Game.resetBet();
+                
+                document.getElementById('game-interface').classList.remove('visible');
+                document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+                
+                setTimeout(() => {
+                    document.getElementById('main-menu').style.display = 'flex';
+                    setTimeout(() => document.getElementById('main-menu').style.opacity = '1', 50);
+                }, 300);
+            },
+
+            openShop() {
+                AudioEngine.play('click');
+                this.renderShop();
+                document.getElementById('shop-modal').classList.add('active');
+            },
+
+            switchShopTab(tab) {
+                State.activeShopTab = tab;
+                document.querySelectorAll('.shop-tab').forEach(t => t.classList.remove('active'));
+                document.getElementById('tab-' + tab).classList.add('active');
+                this.renderShop();
+                AudioEngine.play('click');
+            },
+            
+            openAchievements() {
+                AudioEngine.play('click');
+                this.renderAchievements();
+                document.getElementById('ach-modal').classList.add('active');
+            },
+            
+            openNews() {
+                AudioEngine.play('click');
+                document.getElementById('news-modal').classList.add('active');
+            },
+
+            openRules() {
+                AudioEngine.play('click');
+                document.getElementById('rules-modal').classList.add('active');
+            },
+
+            openSettings() {
+                AudioEngine.play('click');
+                this.updateSettingsUI();
+                document.getElementById('settings-modal').classList.add('active');
+            },
+
+            toggleLanguage() {
+                State.settings.lang = State.settings.lang === 'it' ? 'en' : 'it';
+                this.updateTexts();
+                this.updateSettingsUI();
+                this.renderShop();
+                this.renderAchievements();
+                this.saveData();
+                AudioEngine.play('click');
+            },
+
+            toggleTheme() {
+                State.settings.theme = State.settings.theme === 'dark' ? 'light' : 'dark';
+                this.applyAppTheme(State.settings.theme);
+                this.updateSettingsUI();
+                this.saveData();
+                AudioEngine.play('click');
+            },
+            
+            applyAppTheme(theme) {
+                if (theme === 'light') {
+                    document.body.classList.add('light-mode');
+                } else {
+                    document.body.classList.remove('light-mode');
+                }
+            },
+
+            toggleSound() {
+                State.settings.sound = !State.settings.sound;
+                this.updateSettingsUI();
+                this.saveData();
+                if(State.settings.sound) AudioEngine.play('click');
+            },
+
+            toggleFastMode() {
+                State.settings.fast = !State.settings.fast;
+                this.updateSettingsUI();
+                this.saveData();
+                AudioEngine.play('click');
+            },
+
+            renderShop() {
+                const c = document.getElementById('shop-items-container');
+                let items = [];
+                let currentEquip = '';
+                
+                if (State.activeShopTab === 'tables') {
+                    items = Assets.tables;
+                    currentEquip = State.settings.table;
+                } else {
+                    items = Assets.cardBacks;
+                    currentEquip = State.settings.cardBack || 'classic';
+                }
+
+                c.innerHTML = items.map(t => {
+                    const owned = State.inventory.includes(t.id);
+                    const active = currentEquip === t.id;
+                    const previewStyle = State.activeShopTab === 'tables' 
+                        ? `background:${t.color};` 
+                        : `background:${t.css}; background-image:${t.pattern};`;
+
+                    return `
+                        <div class="shop-card ${active ? 'active' : ''}" onclick="App.buyOrEquip('${t.id}')">
+                            <div class="shop-preview-box" style="${previewStyle}"></div>
+                            <div class="shop-name">${t.name}</div>
+                            <div class="shop-price" style="color:${owned ? '#2ed573' : '#eccc68'}">
+                                ${owned ? (active ? this.t('equip') : this.t('use')) : t.cost.toLocaleString() + '€'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            renderAchievements() {
+                const c = document.getElementById('ach-container');
+                const lang = State.settings.lang;
+                c.innerHTML = Assets.achievements.map(a => {
+                    const unlocked = State.achievements.includes(a.id);
+                    return `
+                        <div class="ach-item ${unlocked ? 'unlocked' : ''}">
+                            <div class="ach-icon">${a.icon}</div>
+                            <div class="ach-info">
+                                <h4>${a.title[lang]}</h4>
+                                <p>${a.desc[lang]}</p>
+                            </div>
+                            ${unlocked ? '<div style="margin-left:auto;color:#2ed573">✓</div>' : ''}
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            checkAchievements(ctx) {
+                let newUnlock = false;
+                Assets.achievements.forEach(a => {
+                    if (!State.achievements.includes(a.id)) {
+                        if (a.check(State, ctx)) {
+                            State.achievements.push(a.id);
+                            newUnlock = true;
+                            this.showToast(this.t('ach_unlocked'), "success");
+                            AudioEngine.play('ach');
+                        }
+                    }
+                });
+                if (newUnlock) this.saveData();
+            },
+
+            buyOrEquip(id) {
+                AudioEngine.play('click');
+                const isTable = State.activeShopTab === 'tables';
+                const list = isTable ? Assets.tables : Assets.cardBacks;
+                const item = list.find(x => x.id === id);
+                
+                if (State.inventory.includes(id)) {
+                    if (isTable) {
+                        State.settings.table = id;
+                        this.applyTheme(id);
+                    } else {
+                        State.settings.cardBack = id;
+                        this.applyCardBack(id);
+                    }
+                } else {
+                    if (State.balance >= item.cost) {
+                        State.balance -= item.cost;
+                        State.inventory.push(id);
+                        if (isTable) {
+                            State.settings.table = id;
+                            this.applyTheme(id);
+                        } else {
+                            State.settings.cardBack = id;
+                            this.applyCardBack(id);
+                        }
+                        this.showToast(this.t('purchase_ok'), "success");
+                    } else {
+                        this.showToast(this.t('funds_error'), "error");
+                    }
+                }
+                this.saveData();
+                this.updateUI();
+                this.renderShop();
+            },
+
+            applyTheme(id) {
+                const t = Assets.tables.find(x => x.id === id);
+                if (t) document.documentElement.style.setProperty('--table-felt', t.color);
+            },
+
+            applyCardBack(id) {
+                const c = Assets.cardBacks.find(x => x.id === id);
+                if (c) {
+                    document.documentElement.style.setProperty('--card-back-bg', c.css);
+                    document.documentElement.style.setProperty('--card-back-pattern', c.pattern);
+                }
+            },
+
+            openStats() {
+                AudioEngine.play('click');
+                const s = State.stats;
+                document.getElementById('stats-container').innerHTML = `
+                    <div class="stat-item"><div class="stat-val">${s.played}</div><div class="stat-label">${this.t('stat_played')}</div></div>
+                    <div class="stat-item"><div class="stat-val">${s.wins}</div><div class="stat-label">${this.t('stat_wins')}</div></div>
+                    <div class="stat-item"><div class="stat-val">${s.bj}</div><div class="stat-label">${this.t('stat_bj')}</div></div>
+                    <div class="stat-item"><div class="stat-val">${State.achievements.length}/${Assets.achievements.length}</div><div class="stat-label">Achieved</div></div>
+                `;
+                document.getElementById('stats-modal').classList.add('active');
+            },
+
+            showToast(msg, type) {
+                const t = document.getElementById('float-message');
+                t.textContent = msg;
+                t.style.opacity = '1';
+                t.style.color = type === 'error' ? '#ff4757' : (type === 'success' ? '#2ed573' : '#fff');
+                setTimeout(() => t.style.opacity = '0', 2000);
+            }
+        };
+
+        const Game = {
+            deck: [],
+            doubled: false, // Track if doubled for achievement
+            
+            createDeck() {
+                const suits = ['♥', '♦', '♣', '♠'];
+                const values = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+                this.deck = [];
+                for (let s of suits) for (let v of values) this.deck.push({ s, v });
+                for (let i = this.deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+                }
+            },
+
+            getCardValue(card) {
+                if (['J', 'Q', 'K'].includes(card.v)) return 10;
+                if (card.v === 'A') return 11;
+                return parseInt(card.v);
+            },
+
+            calcScore(hand) {
+                let score = 0, aces = 0;
+                hand.forEach(c => {
+                    score += this.getCardValue(c);
+                    if (c.v === 'A') aces++;
+                });
+                while (score > 21 && aces > 0) { score -= 10; aces--; }
+                return score;
+            },
+
+            getHandValueText(hand) {
+                let score = 0, aces = 0;
+                hand.forEach(c => {
+                    score += this.getCardValue(c);
+                    if (c.v === 'A') aces++;
+                });
+                if (aces === 0) return score;
+                let softScore = score;
+                let minScore = 0;
+                hand.forEach(c => {
+                    let val = this.getCardValue(c);
+                    if (c.v === 'A') val = 1; 
+                    minScore += val;
+                });
+                let currentScore = this.calcScore(hand);
+                if (currentScore <= 21 && currentScore !== minScore) {
+                    return minScore + " / " + currentScore;
+                }
+                return currentScore;
+            },
+
+            // --- BETTING LOGIC ---
+            addChip(amount) {
+                if (State.balance >= amount) {
+                    State.balance -= amount;
+                    State.currentBet += amount;
+                    AudioEngine.play('chip');
+                    App.updateUI();
+                    App.saveData(); 
+                } else {
+                    App.showToast(App.t('funds_error'), "error");
+                }
+            },
+
+            placeCustomBet() {
+                const input = document.getElementById('custom-bet-input');
+                const val = parseInt(input.value);
+                if (!val || val < 50) {
+                    App.showToast("Min 50€", "error");
+                    return;
+                }
+                if (val > State.balance) {
+                    App.showToast(App.t('funds_error'), "error");
+                    return;
+                }
+                State.balance -= val;
+                State.currentBet += val;
+                input.value = ""; 
+                AudioEngine.play('chip');
+                App.updateUI();
+                App.saveData();
+            },
+
+            resetBet() {
+                if (State.currentBet > 0) {
+                    State.balance += State.currentBet;
+                    State.currentBet = 0;
+                    AudioEngine.play('click');
+                    App.updateUI();
+                    App.saveData();
+                }
+            },
+
+            autoBet() {
+                if (!State.lastBet || State.lastBet < 50) {
+                    App.showToast("Nessuna puntata prec.", "error");
+                    return;
+                }
+                if (State.currentBet > 0) {
+                     this.resetBet();
+                }
+                if (State.balance >= State.lastBet) {
+                    State.balance -= State.lastBet;
+                    State.currentBet = State.lastBet;
+                    AudioEngine.play('chip');
+                    App.updateUI();
+                    this.confirmBet(); 
+                } else {
+                    App.showToast(App.t('funds_error'), "error");
+                }
+            },
+
+            allIn() {
+                if (State.balance > 0) {
+                    State.currentBet += State.balance;
+                    State.balance = 0;
+                    AudioEngine.play('chip');
+                    App.updateUI();
+                    App.saveData();
+                }
+            },
+
+            confirmBet() {
+                if (State.currentBet < 50) {
+                    App.showToast(App.t('bet_error'), "error");
+                    return;
+                }
+                State.bet = State.currentBet;
+                State.lastBet = State.currentBet; 
+                State.currentBet = 0; 
+                this.startRound();
+            },
+
+            reset() {
+                document.getElementById('result-modal').classList.remove('active');
+                
+                const dC = document.getElementById('dealer-cards');
+                const pC = document.getElementById('player-cards');
+                while(dC.firstChild) dC.removeChild(dC.firstChild);
+                while(pC.firstChild) pC.removeChild(pC.firstChild);
+
+                document.getElementById('dealer-score').textContent = '0';
+                document.getElementById('player-score').textContent = '0';
+                document.getElementById('betting-ui').style.display = 'block';
+                document.getElementById('actions-ui').style.display = 'none';
+                
+                // Reset Advice
+                document.getElementById('advice-display').classList.remove('visible');
+                
+                State.playerHand = [];
+                State.dealerHand = [];
+                State.gameActive = false;
+                State.currentBet = 0;
+                this.doubled = false;
+                
+                App.updateUI();
+                App.saveData();
+            },
+
+            async sleep(ms) {
+                const delay = State.settings.fast ? ms / 4 : ms; 
+                return new Promise(r => setTimeout(r, delay));
+            },
+
+            async startRound() {
+                AudioEngine.play('click');
+                State.gameActive = true;
+                State.stats.played++;
+                App.saveData(); 
+                
+                document.getElementById('betting-ui').style.display = 'none';
+                document.getElementById('actions-ui').style.display = 'flex';
+                document.getElementById('btn-double').disabled = false;
+                
+                App.checkAchievements();
+
+                this.createDeck();
+                
+                await this.dealCard('player');
+                await this.dealCard('dealer');
+                await this.dealCard('player');
+                await this.dealCard('dealer', true); 
+
+                this.updateScores();
+                
+                if (this.calcScore(State.playerHand) === 21) {
+                   await this.sleep(400);
+                   this.endRound('win', 'BLACKJACK!');
+                }
+            },
+
+            async dealCard(who, hidden = false) {
+                const card = this.deck.pop();
+                if (who === 'player') State.playerHand.push(card);
+                else State.dealerHand.push(card);
+
+                const container = document.getElementById(who + '-cards');
+                const el = document.createElement('div');
+                el.className = 'card dealing ' + (['♥','♦'].includes(card.s) ? 'red' : 'black');
+                el.style.setProperty('--rot', (Math.random() * 4 - 2) + 'deg');
+                
+                // If not hidden, don't put card-back logic for flipping immediately
+                if (!hidden) {
+                    el.innerHTML = `<div class="card-val">${card.v}</div><div class="card-suit-big">${card.s}</div><div class="card-val btm">${card.v}</div>`;
+                } else {
+                    el.innerHTML = `<div class="card-back" id="hole-card-back"></div>`;
+                }
+
+                container.appendChild(el);
+                
+                AudioEngine.play('card');
+                await this.sleep(300);
+            },
+
+            updateScores() {
+                const pText = this.getHandValueText(State.playerHand);
+                document.getElementById('player-score').textContent = pText;
+                
+                if(State.gameActive) {
+                    const dScore = this.getCardValue(State.dealerHand[0]);
+                    document.getElementById('dealer-score').textContent = dScore;
+                } else {
+                    document.getElementById('dealer-score').textContent = this.calcScore(State.dealerHand);
+                }
+            },
+            
+            showHint() {
+                const pScore = this.calcScore(State.playerHand);
+                const dCardVal = this.getCardValue(State.dealerHand[0]);
+                let advice = "STAI"; // Default STAND
+                
+                if (pScore <= 11) advice = "CARTA";
+                else if (pScore === 12) {
+                    if (dCardVal >= 4 && dCardVal <= 6) advice = "STAI";
+                    else advice = "CARTA";
+                }
+                else if (pScore >= 13 && pScore <= 16) {
+                    if (dCardVal >= 2 && dCardVal <= 6) advice = "STAI";
+                    else advice = "CARTA";
+                }
+                else advice = "STAI"; // 17+
+                
+                const adviceKey = advice === "CARTA" ? "advice_hit" : "advice_stand";
+                
+                // Mostra nel nuovo Banner
+                const b = document.getElementById('advice-display');
+                b.textContent = App.t(adviceKey);
+                b.className = ""; // reset
+                b.classList.add('visible');
+                
+                // Flash animation
+                setTimeout(() => b.classList.remove('visible'), 3000);
+            },
+
+            async hit() {
+                AudioEngine.play('click');
+                document.getElementById('btn-double').disabled = true;
+                // Nascondi consiglio se presente
+                document.getElementById('advice-display').classList.remove('visible');
+                
+                await this.dealCard('player');
+                this.updateScores();
+                
+                const score = this.calcScore(State.playerHand);
+                if (score === 21) {
+                    this.endRound('win', '21! VITTORIA DIRETTA');
+                } else if (score > 21) {
+                    this.endRound('bust');
+                }
+            },
+
+            async stand() {
+                AudioEngine.play('click');
+                State.gameActive = false;
+                document.getElementById('actions-ui').style.display = 'none'; 
+                document.getElementById('advice-display').classList.remove('visible');
+
+                const holeCard = document.getElementById('hole-card-back');
+                if (holeCard) {
+                    holeCard.classList.add('flipping-out');
+                    AudioEngine.play('card');
+                    setTimeout(() => {
+                        const c = State.dealerHand[1];
+                        if(c) holeCard.parentElement.innerHTML = `<div class="card-val">${c.v}</div><div class="card-suit-big">${c.s}</div><div class="card-val btm">${c.v}</div>`;
+                    }, 150);
+                }
+                
+                this.updateScores();
+                await this.sleep(600);
+
+                while (this.calcScore(State.dealerHand) < 17) {
+                    await this.dealCard('dealer');
+                    this.updateScores();
+                    await this.sleep(400); 
+                }
+
+                this.determineWinner();
+            },
+
+            double() {
+                if (State.balance < State.bet) {
+                    App.showToast(App.t('funds_error'), "error");
+                    return;
+                }
+                AudioEngine.play('click');
+                State.balance -= State.bet;
+                State.bet *= 2;
+                this.doubled = true;
+                document.getElementById('ui-bet').textContent = State.bet;
+                App.updateUI();
+                App.saveData();
+                
+                this.dealCard('player').then(() => {
+                    this.updateScores();
+                    const s = this.calcScore(State.playerHand);
+                    if (s === 21) {
+                        this.endRound('win', '21! VITTORIA DIRETTA');
+                    } else if (s > 21) {
+                        this.endRound('bust');
+                    } else {
+                        this.stand();
+                    }
+                });
+            },
+
+            determineWinner() {
+                const p = this.calcScore(State.playerHand);
+                const d = this.calcScore(State.dealerHand);
+
+                if (d > 21) this.endRound('win', App.t('dealer_bust'));
+                else if (p > d) this.endRound('win', '');
+                else if (p < d) this.endRound('lose', '');
+                else this.endRound('draw', App.t('draw'));
+            },
+
+            endRound(result, msg) {
+                State.gameActive = false;
+                let winAmount = 0;
+                let title = "";
+                const titleEl = document.getElementById('res-title');
+                
+                const ctx = {
+                    win: false,
+                    isBj: false,
+                    pScore: this.calcScore(State.playerHand),
+                    doubled: this.doubled
+                };
+
+                if (result === 'bust') {
+                    title = App.t('bust');
+                    titleEl.className = "result-title lose-text";
+                    AudioEngine.play('lose');
+                    msg = ""; // Empty message as 'SBALLATO!' is in title
+                    State.stats.streak = 0;
+                } else if (result === 'lose') {
+                    title = App.t('lose');
+                    AudioEngine.play('lose');
+                    titleEl.className = "result-title lose-text";
+                    State.stats.streak = 0;
+                } else if (result === 'win') {
+                    title = App.t('win');
+                    titleEl.className = "result-title win-text";
+                    winAmount = State.bet * 2;
+                    AudioEngine.play('win');
+                    ctx.win = true;
+                    State.stats.streak++;
+                    
+                    if (State.playerHand.length === 2 && ctx.pScore === 21) {
+                        winAmount = State.bet * 4; 
+                        title = "BLACKJACK!";
+                        AudioEngine.play('bj');
+                        State.stats.bj++;
+                        ctx.isBj = true;
+                    }
+                    State.balance += winAmount;
+                    State.stats.wins++;
+                    this.spawnConfetti();
+                } else {
+                    title = App.t('draw');
+                    titleEl.className = "result-title";
+                    winAmount = State.bet; 
+                    State.balance += winAmount;
+                }
+
+                App.checkAchievements(ctx);
+                App.saveData(); 
+                App.updateUI();
+
+                document.getElementById('res-title').textContent = title;
+                
+                // Hide message element if empty to prevent spacing issues
+                const descEl = document.getElementById('res-desc');
+                descEl.textContent = msg;
+                descEl.style.display = msg ? 'block' : 'none';
+                
+                document.getElementById('res-win').textContent = '+' + winAmount + '€';
+                
+                setTimeout(() => {
+                    document.getElementById('result-modal').classList.add('active');
+                }, 500);
+            },
+
+            spawnConfetti() {
+                const count = State.settings.fast ? 15 : 30;
+                for(let i=0; i<count; i++) {
+                    const c = document.createElement('div');
+                    c.className = 'confetti';
+                    c.style.left = Math.random() * 100 + 'vw';
+                    c.style.background = `hsl(${Math.random()*50 + 40}, 100%, 50%)`;
+                    c.style.animation = `deal ${1.5 + Math.random()}s ease-out forwards`; 
+                    c.style.opacity = Math.random();
+                    document.body.appendChild(c);
+                    setTimeout(() => c.remove(), 2000);
+                }
+            }
+        };
+
+        window.onload = () => App.init();
+    </script>
+</body>
+</html>
